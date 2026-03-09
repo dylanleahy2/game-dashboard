@@ -1,0 +1,270 @@
+import React, { useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import { ExternalLink, Trophy, Puzzle, Type, Globe2, Newspaper, Plus } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+
+const starterGames = [
+  {
+    name: "Stat Pad NFL",
+    url: "https://www.statpadgame.com/",
+    category: "Sports",
+    description: "NFL mode on Stat Pad",
+    icon: "trophy",
+  },
+  {
+    name: "Stat Pad MLB",
+    url: "https://www.statpadgame.com/",
+    category: "Sports",
+    description: "MLB mode on Stat Pad",
+    icon: "trophy",
+  },
+  {
+    name: "Daily Tens",
+    url: "https://dailytens.com/",
+    category: "Numbers",
+    description: "Daily number puzzle",
+    icon: "puzzle",
+  },
+  {
+    name: "Betweenle",
+    url: "https://betweenle.com/",
+    category: "Word",
+    description: "Word guessing game",
+    icon: "type",
+  },
+  {
+    name: "Globle",
+    url: "https://globle-game.com/game",
+    category: "Geography",
+    description: "Guess the mystery country",
+    icon: "globe",
+  },
+  {
+    name: "Worldle",
+    url: "https://worldle.teuteuf.fr/",
+    category: "Geography",
+    description: "Country silhouette guessing game",
+    icon: "globe",
+  },
+  {
+    name: "NYT Games",
+    url: "https://www.nytimes.com/crosswords",
+    category: "Games Hub",
+    description: "Crossword, Mini, Wordle, Connections, Strands, and more",
+    icon: "news",
+  },
+  {
+    name: "Bracket City",
+    url: "https://www.theatlantic.com/games/bracket-city/",
+    category: "Trivia",
+    description: "The Atlantic daily chain game",
+    icon: "puzzle",
+  },
+];
+
+function getIcon(iconName) {
+  switch (iconName) {
+    case "trophy":
+      return Trophy;
+    case "type":
+      return Type;
+    case "globe":
+      return Globe2;
+    case "news":
+      return Newspaper;
+    default:
+      return Puzzle;
+  }
+}
+
+function detectCategory(url) {
+  const value = url.toLowerCase();
+  if (value.includes("mlb") || value.includes("nfl") || value.includes("espn") || value.includes("sport")) {
+    return "Sports";
+  }
+  if (value.includes("world") || value.includes("globle") || value.includes("geo") || value.includes("map")) {
+    return "Geography";
+  }
+  if (value.includes("word") || value.includes("crossword") || value.includes("nyt") || value.includes("letter")) {
+    return "Word";
+  }
+  if (value.includes("number") || value.includes("math") || value.includes("tens")) {
+    return "Numbers";
+  }
+  return "New Game";
+}
+
+function makeNameFromUrl(url) {
+  try {
+    const hostname = new URL(url).hostname.replace("www.", "");
+    const firstPart = hostname.split(".")[0] || "New Game";
+    return firstPart
+      .split(/[-_]/g)
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(" ");
+  } catch {
+    return "New Game";
+  }
+}
+
+function makeDescription(url) {
+  try {
+    const hostname = new URL(url).hostname.replace("www.", "");
+    return `Added from ${hostname}`;
+  } catch {
+    return "Custom game link";
+  }
+}
+
+function GameTile({ game, index }) {
+  const Icon = getIcon(game.icon);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, delay: index * 0.04 }}
+    >
+      <Card className="h-full rounded-3xl border-0 bg-white/10 shadow-lg ring-1 ring-cyan-300/20 backdrop-blur transition hover:-translate-y-1 hover:ring-emerald-300/40">
+        <CardContent className="flex h-full flex-col justify-between p-5">
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-300">
+                <Icon className="h-6 w-6" />
+              </div>
+              <Badge className="rounded-full border border-emerald-300/20 bg-emerald-400/10 px-3 py-1 text-xs text-emerald-200 hover:bg-emerald-400/10">
+                {game.category}
+              </Badge>
+            </div>
+
+            <div className="space-y-2">
+              <h2 className="text-xl font-semibold text-white">{game.name}</h2>
+              <p className="text-sm text-cyan-100/75">{game.description}</p>
+            </div>
+          </div>
+
+          <Button className="mt-6 w-full rounded-2xl bg-emerald-400 text-sky-950 hover:bg-emerald-300" asChild>
+            <a href={game.url} target="_blank" rel="noreferrer">
+              Open game
+              <ExternalLink className="ml-2 h-4 w-4" />
+            </a>
+          </Button>
+        </CardContent>
+      </Card>
+    </motion.div>
+  );
+}
+
+export default function GameDashboardWebsite() {
+  const [games, setGames] = useState(starterGames);
+  const [newLink, setNewLink] = useState("");
+
+  const addGameFromLink = () => {
+    const trimmed = newLink.trim();
+    if (!trimmed) return;
+
+    try {
+      const normalizedUrl = trimmed.startsWith("http") ? trimmed : `https://${trimmed}`;
+      new URL(normalizedUrl);
+
+      const existing = games.some((game) => game.url === normalizedUrl);
+      if (existing) {
+        setNewLink("");
+        return;
+      }
+
+      const category = detectCategory(normalizedUrl);
+      const icon =
+        category === "Sports"
+          ? "trophy"
+          : category === "Geography"
+          ? "globe"
+          : category === "Word"
+          ? "type"
+          : "puzzle";
+
+      const newGame = {
+        name: makeNameFromUrl(normalizedUrl),
+        url: normalizedUrl,
+        category,
+        description: makeDescription(normalizedUrl),
+        icon,
+      };
+
+      setGames((prev) => [newGame, ...prev]);
+      setNewLink("");
+    } catch {
+      alert("Please enter a valid game link.");
+    }
+  };
+
+  const stats = useMemo(() => {
+    const sports = games.filter((game) => game.category === "Sports").length;
+    const geography = games.filter((game) => game.category === "Geography").length;
+    const other = games.length - sports - geography;
+    return { total: games.length, sports, geography, other };
+  }, [games]);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-sky-950 via-blue-900 to-cyan-900 p-5 md:p-8">
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-6 rounded-3xl border border-cyan-300/15 bg-white/10 p-4 shadow-sm backdrop-blur md:p-5">
+          <div className="flex flex-col gap-3 md:flex-row">
+            <Input
+              value={newLink}
+              onChange={(e) => setNewLink(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") addGameFromLink();
+              }}
+              placeholder="Paste a new game link here"
+              className="h-12 rounded-2xl border-cyan-300/20 bg-slate-950/30 text-white placeholder:text-cyan-100/50"
+            />
+            <Button
+              onClick={addGameFromLink}
+              className="h-12 rounded-2xl bg-emerald-400 px-5 text-sky-950 hover:bg-emerald-300"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Add game
+            </Button>
+          </div>
+        </div>
+
+        <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Card className="rounded-3xl border-0 bg-white/10 text-white shadow-sm ring-1 ring-cyan-300/15 backdrop-blur">
+            <CardContent className="p-6">
+              <div className="text-3xl font-bold">{stats.total}</div>
+              <div className="text-sm text-cyan-100/70">Games</div>
+            </CardContent>
+          </Card>
+          <Card className="rounded-3xl border-0 bg-white/10 text-white shadow-sm ring-1 ring-cyan-300/15 backdrop-blur">
+            <CardContent className="p-6">
+              <div className="text-3xl font-bold">{stats.sports}</div>
+              <div className="text-sm text-cyan-100/70">Sports</div>
+            </CardContent>
+          </Card>
+          <Card className="rounded-3xl border-0 bg-white/10 text-white shadow-sm ring-1 ring-cyan-300/15 backdrop-blur">
+            <CardContent className="p-6">
+              <div className="text-3xl font-bold">{stats.geography}</div>
+              <div className="text-sm text-cyan-100/70">Geography</div>
+            </CardContent>
+          </Card>
+          <Card className="rounded-3xl border-0 bg-white/10 text-white shadow-sm ring-1 ring-cyan-300/15 backdrop-blur">
+            <CardContent className="p-6">
+              <div className="text-3xl font-bold">{stats.other}</div>
+              <div className="text-sm text-cyan-100/70">Other</div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {games.map((game, index) => (
+            <GameTile key={`${game.name}-${game.url}`} game={game} index={index} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
